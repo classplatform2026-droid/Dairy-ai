@@ -13,12 +13,17 @@ import { SkillsView } from './components/skills/SkillsView.js';
 import { IdeasView } from './components/ideas/IdeasView.js';
 import { ChatView } from './components/chat/ChatView.js';
 import { SettingsView } from './components/settings/SettingsView.js';
+import { OAuthConsentView } from './components/mcp/OAuthConsentView.js';
 
 function MainApp() {
   const { user, loading } = useAuth();
   const [currentView, setCurrentView] = useState('dashboard');
   const [viewParams, setViewParams] = useState<any>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  if (typeof window !== 'undefined' && window.location.pathname === '/oauth/consent') {
+    return <OAuthConsentView />;
+  }
 
   const handleNavigate = (view: string, params?: any) => {
     setCurrentView(view);

@@ -272,6 +272,119 @@ export const api = {
       request<{ models: any[] }>('/ai/models'),
   },
 
+  // MCP Server & OAuth
+  mcp: {
+    getOAuthRequest: (requestId: string) =>
+      request<{
+        requestId: string;
+        clientId: string;
+        clientName: string;
+        requestedScopes: string[];
+        scopeDefinitions: Array<{
+          scope: string;
+          label: string;
+          description: string;
+          category: string;
+          sensitive?: boolean;
+        }>;
+        redirectUriOrigin: string;
+        expiresAt: number;
+      }>(`/mcp/oauth/request/${encodeURIComponent(requestId)}`),
+    approveOAuthRequest: (data: { requestId: string; approved: boolean; approvedScopes?: string[] }) =>
+      request<{ approved: boolean; redirectUrl: string; grantedScopes?: string[] }>('/mcp/oauth/approve', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    getOverview: () =>
+      request<{
+        endpointUrl: string;
+        oauthMetadataUrl: string;
+        protectedResourceMetadataUrl: string;
+        settings: {
+          userId: string;
+          mcpEnabled: boolean;
+          allowedScopes: string[];
+          disabledTools: string[];
+          confirmationMode: 'chat_confirm' | 'ui_approval';
+          updatedAt: string;
+        };
+        tokens: Array<{
+          id: string;
+          clientId: string;
+          clientName: string;
+          scopes: string[];
+          expiresAt: number;
+          revokedAt?: string;
+          createdAt: string;
+          lastUsedAt?: string;
+        }>;
+        logs: Array<{
+          id: string;
+          clientId: string;
+          clientName: string;
+          sessionId: string;
+          toolName: string;
+          category: string;
+          sensitive: boolean;
+          status: 'success' | 'error' | 'denied' | 'confirmation_required' | 'confirmed_success';
+          argsSummary: string;
+          resultSummary: string;
+          durationMs: number;
+          confirmationId?: string;
+          createdAt: string;
+        }>;
+        confirmations: Array<{
+          id: string;
+          clientId: string;
+          clientName: string;
+          toolName: string;
+          actionSummary: string;
+          requiresUiApproval: boolean;
+          status: 'pending' | 'approved' | 'rejected' | 'consumed';
+          expiresAt: number;
+          createdAt: string;
+          resolvedAt?: string;
+        }>;
+        scopeDefinitions: Array<{
+          scope: string;
+          label: string;
+          description: string;
+          category: string;
+          sensitive?: boolean;
+        }>;
+        toolsCatalog: Array<{
+          name: string;
+          title: string;
+          description: string;
+          category: string;
+          requiredScopes: string[];
+          sensitive: boolean;
+          readOnly: boolean;
+        }>;
+      }>('/mcp/overview'),
+    updateSettings: (data: {
+      mcpEnabled?: boolean;
+      allowedScopes?: string[];
+      disabledTools?: string[];
+      confirmationMode?: 'chat_confirm' | 'ui_approval';
+    }) =>
+      request<{ settings: any }>('/mcp/settings', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    revokeToken: (tokenId: string) =>
+      request<{ success: boolean }>(`/mcp/tokens/${encodeURIComponent(tokenId)}`, {
+        method: 'DELETE',
+      }),
+    resolveConfirmation: (confirmationId: string, approve: boolean) =>
+      request<{ confirmation: any }>(`/mcp/confirmations/${encodeURIComponent(confirmationId)}/resolve`, {
+        method: 'POST',
+        body: JSON.stringify({ approve }),
+      }),
+    getLogs: () =>
+      request<{ logs: any[] }>('/mcp/logs'),
+  },
+
   // Health
   health: () =>
     request<{ status: string; database: any; ai: any }>('/health'),

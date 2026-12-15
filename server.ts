@@ -19,25 +19,52 @@ import aiRoutes from './src/server/routes/ai.js';
 import dashboardRoutes from './src/server/routes/dashboard.js';
 import healthRoutes from './src/server/routes/health.js';
 import ideaRoutes from './src/server/routes/ideas.js';
+import { createMcpRouter } from './src/server/mcp/router.js';
+import mcpManagementRoutes from './src/server/mcp/managementRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
+  // Trust reverse proxy headers (X-Forwarded-For, X-Forwarded-Proto, X-Forwarded-Host)
+  app.set('trust proxy', 1);
+
   // CRITICAL: AI Studio reverse proxy (Nginx) forwards to port 3000.
   // process.env.PORT is often set to 8080 in container environments, so we strictly bind port 3000.
   const PORT = 3000;
   const isProd = process.env.NODE_ENV === 'production';
 
-  // Middlewares
-  app.use(cors());
+  // Body parsers (before MCP and API routes)
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
   // Initialize Database (MongoDB / Mongoose or persistent local fallback)
   const dbInit = await initDatabase();
   console.log(`[LifeNote AI] Database mode: ${dbInit.type} (${dbInit.message})`);
+
+  // Mount Remote MCP Streamable HTTP (/mcp) & OAuth 2.0 PKCE Discovery/Auth Endpoints
+  app.use(createMcpRouter());
+
+  // Validated origin CORS for REST API endpoints (avoids wildcard * on authenticated routes)
+  app.use(
+    '/api',
+    cors({
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, false);
+        try {
+          const parsed = new URL(origin);
+          if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            return callback(null, origin);
+          }
+        } catch {
+          // invalid origin
+        }
+        return callback(null, false);
+      },
+      credentials: false,
+    })
+  );
 
   // Mount API Endpoints
   app.use('/api/health', healthRoutes);
@@ -50,6 +77,7 @@ async function startServer() {
   app.use('/api/ideas', ideaRoutes);
   app.use('/api/chats', chatRoutes);
   app.use('/api/ai', aiRoutes);
+  app.use('/api/mcp', mcpManagementRoutes);
 
   // Database & server error middleware for API routes
   app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

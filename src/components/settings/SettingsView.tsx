@@ -18,6 +18,8 @@ import {
   ShieldAlert
 } from 'lucide-react';
 
+import { McpSettingsSection } from './McpSettingsSection.js';
+
 const AI_MODELS = [
   { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash (Recommended)', desc: 'Fast, highly nuanced for reflective writing & planning' },
   { id: 'gemini-4-argon', name: 'Gemini 4 Argon', desc: 'Flagship reasoning and intricate literary narrative generation' },
@@ -25,12 +27,12 @@ const AI_MODELS = [
 ];
 
 interface SettingsViewProps {
-  initialTab?: 'all' | 'profile' | 'ai' | 'security' | 'data';
+  initialTab?: 'all' | 'profile' | 'ai' | 'mcp' | 'security' | 'data';
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ initialTab = 'all' }) => {
   const { user, refreshUser, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<'all' | 'profile' | 'ai' | 'security' | 'data'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'all' | 'profile' | 'ai' | 'mcp' | 'security' | 'data'>(initialTab);
 
   useEffect(() => {
     if (initialTab) {
@@ -212,6 +214,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ initialTab = 'all' }
             { id: 'all', label: 'All Settings' },
             { id: 'profile', label: 'Author Profile' },
             { id: 'ai', label: 'AI & Models' },
+            { id: 'mcp', label: 'MCP & ai.com' },
             { id: 'security', label: 'Security & Auth' },
             { id: 'data', label: 'Data Management' },
           ].map((tab) => (
@@ -429,6 +432,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ initialTab = 'all' }
           </div>
         </section>
       )}
+
+      {/* 2.5 Remote MCP Server & ai.com Integration */}
+      {(activeTab === 'all' || activeTab === 'mcp') && <McpSettingsSection />}
 
       {/* 3. Security (Password change) */}
       {(activeTab === 'all' || activeTab === 'security') && (
