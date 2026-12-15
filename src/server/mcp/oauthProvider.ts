@@ -114,10 +114,25 @@ class LifeNoteClientsStore implements OAuthRegisteredClientsStore {
   async registerClient(
     client: Omit<OAuthClientInformationFull, 'client_id' | 'client_id_issued_at'> & Partial<OAuthClientInformationFull>
   ): Promise<OAuthClientInformationFull> {
-    const redirectUris = (client.redirect_uris || []).filter(u => typeof u === 'string' && isSafeRedirectUri(u));
-    if (redirectUris.length === 0) {
+    const rawUris = (client.redirect_uris || []).filter(u => typeof u === 'string' && isSafeRedirectUri(u));
+    if (rawUris.length === 0) {
       throw new InvalidRequestError('At least one valid http/https redirect_uri is required.');
     }
+
+    const expanded = new Set<string>();
+    for (const uri of rawUris) {
+      expanded.add(uri);
+      try {
+        const parsed = new URL(uri);
+        if (parsed.protocol === 'http:' && !isPrivateOrLocalHostname(parsed.hostname)) {
+          parsed.protocol = 'https:';
+          expanded.add(parsed.toString());
+        }
+      } catch {
+        // ignore
+      }
+    }
+    const redirectUris = Array.from(expanded);
 
     const fullClient: OAuthClientInformationFull = {
       ...client,
